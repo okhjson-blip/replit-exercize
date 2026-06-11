@@ -5,10 +5,12 @@
  * 텔레그램 자동발송 설정 API
  * OpenAPI spec version: 0.1.0
  */
+import type { MessageTone } from './messageTone';
 
 export interface GeneratedMessage {
   message: string;
   keyword: string;
+  tone?: MessageTone;
   generatedAt: string;
   weatherUsed: boolean;
 }

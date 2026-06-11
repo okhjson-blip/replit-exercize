@@ -205,6 +205,16 @@ export default function Home() {
   const generateMessage = useGenerateMessage();
   const [generatedMessage, setGeneratedMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [selectedTone, setSelectedTone] = useState<string | null>(null);
+
+  const TONE_OPTIONS = [
+    { value: "lover",     label: "연인",     icon: "♡" },
+    { value: "children",  label: "자녀",     icon: "☀" },
+    { value: "parents",   label: "부모님",   icon: "🙏" },
+    { value: "business",  label: "비즈니스", icon: "💼" },
+    { value: "friend",    label: "친구",     icon: "✌" },
+    { value: "colleague", label: "동료",     icon: "🤝" },
+  ] as const;
 
   const handleGenerateMessage = () => {
     generateMessage.mutate(
@@ -213,6 +223,7 @@ export default function Home() {
           keyword,
           weather: weather ?? undefined,
           recipientName: recipients.find((r) => r.isActive)?.name,
+          tone: (selectedTone as "lover" | "children" | "parents" | "business" | "friend" | "colleague") ?? undefined,
         },
       },
       {
@@ -387,9 +398,51 @@ export default function Home() {
                 현재 키워드와 날씨로 AI가 메시지를 생성합니다.
               </p>
 
-              <div className="bg-card border border-border/60 rounded-2xl p-5 shadow-sm space-y-4">
+              {/* Tone selector */}
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  톤앤매너 — 수신자와의 관계
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {TONE_OPTIONS.map((t) => (
+                    <button
+                      key={t.value}
+                      onClick={() => setSelectedTone(selectedTone === t.value ? null : t.value)}
+                      className={`
+                        relative flex flex-col items-center justify-center gap-1 px-2 py-3 rounded-xl text-sm font-medium transition-all duration-200 border
+                        ${selectedTone === t.value
+                          ? "bg-primary text-primary-foreground border-primary shadow-md scale-[1.02]"
+                          : "bg-card text-muted-foreground border-border/60 hover:border-primary/40 hover:bg-secondary/30"
+                        }
+                      `}
+                    >
+                      <span className="text-base leading-none">{t.icon}</span>
+                      <span className="text-xs">{t.label}</span>
+                      {selectedTone === t.value && (
+                        <span className="absolute top-1 right-1.5 text-[9px] font-bold opacity-70">✓</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {!selectedTone && (
+                  <p className="text-xs text-muted-foreground/60 text-center">
+                    선택하지 않으면 일반 톤으로 생성됩니다
+                  </p>
+                )}
+              </div>
+
+              {/* Generated message card */}
+              <div className="bg-card border border-border/60 rounded-2xl p-5 shadow-sm space-y-4 min-h-[96px]">
                 {generatedMessage ? (
                   <div className="space-y-3">
+                    {selectedTone && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                          {TONE_OPTIONS.find(t => t.value === selectedTone)?.icon}{" "}
+                          {TONE_OPTIONS.find(t => t.value === selectedTone)?.label} 톤
+                        </span>
+                      </div>
+                    )}
                     <p className="text-base text-foreground leading-relaxed break-words">
                       {generatedMessage}
                     </p>
@@ -420,18 +473,26 @@ export default function Home() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-4 gap-3">
+                  <div className="flex flex-col items-center justify-center py-2 gap-2">
                     {generateMessage.isPending ? (
                       <>
-                        <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                        <p className="text-sm text-muted-foreground">AI가 메시지를 작성 중입니다...</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-sm text-muted-foreground text-center">
-                          키워드 <span className="font-medium text-primary">"{keyword || "응원"}"</span>으로<br />오늘의 메시지를 생성해보세요
+                        <Loader2 className="w-7 h-7 text-primary animate-spin" />
+                        <p className="text-sm text-muted-foreground">
+                          {selectedTone
+                            ? `${TONE_OPTIONS.find(t => t.value === selectedTone)?.label} 톤으로 작성 중...`
+                            : "AI가 메시지를 작성 중입니다..."}
                         </p>
                       </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground text-center">
+                        키워드 <span className="font-medium text-primary">"{keyword || "응원"}"</span>
+                        {selectedTone && (
+                          <> · <span className="font-medium text-primary">
+                            {TONE_OPTIONS.find(t => t.value === selectedTone)?.label} 톤
+                          </span></>
+                        )}
+                        으로<br />오늘의 메시지를 생성해보세요
+                      </p>
                     )}
                   </div>
                 )}

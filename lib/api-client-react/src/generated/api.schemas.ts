@@ -104,16 +104,33 @@ export interface WeatherInput {
   windSpeed: string;
 }
 
+/**
+ * Social relationship tone: lover=연인, children=자녀, parents=부모, business=비즈니스, friend=친구, colleague=동료
+ */
+export type MessageTone = typeof MessageTone[keyof typeof MessageTone];
+
+
+export const MessageTone = {
+  lover: 'lover',
+  children: 'children',
+  parents: 'parents',
+  business: 'business',
+  friend: 'friend',
+  colleague: 'colleague',
+} as const;
+
 export interface GenerateMessageInput {
   /** @minLength 1 */
   keyword: string;
   weather?: WeatherInput;
   recipientName?: string;
+  tone?: MessageTone;
 }
 
 export interface GeneratedMessage {
   message: string;
   keyword: string;
+  tone?: MessageTone;
   generatedAt: string;
   weatherUsed: boolean;
 }

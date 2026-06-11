@@ -5,6 +5,7 @@
  * 텔레그램 자동발송 설정 API
  * OpenAPI spec version: 0.1.0
  */
+import type { MessageTone } from './messageTone';
 import type { WeatherInput } from './weatherInput';
 
 export interface GenerateMessageInput {
@@ -12,4 +13,5 @@ export interface GenerateMessageInput {
   keyword: string;
   weather?: WeatherInput;
   recipientName?: string;
+  tone?: MessageTone;
 }

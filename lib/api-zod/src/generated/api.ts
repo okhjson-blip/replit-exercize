@@ -194,12 +194,14 @@ export const GenerateMessageBody = zod.object({
   "humidity": zod.string(),
   "windSpeed": zod.string()
 }).optional(),
-  "recipientName": zod.string().optional()
+  "recipientName": zod.string().optional(),
+  "tone": zod.enum(['lover', 'children', 'parents', 'business', 'friend', 'colleague']).optional().describe('Social relationship tone: lover=연인, children=자녀, parents=부모, business=비즈니스, friend=친구, colleague=동료')
 })
 
 export const GenerateMessageResponse = zod.object({
   "message": zod.string(),
   "keyword": zod.string(),
+  "tone": zod.enum(['lover', 'children', 'parents', 'business', 'friend', 'colleague']).optional().describe('Social relationship tone: lover=연인, children=자녀, parents=부모, business=비즈니스, friend=친구, colleague=동료'),
   "generatedAt": zod.string(),
   "weatherUsed": zod.boolean()
 })

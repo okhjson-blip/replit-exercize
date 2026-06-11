@@ -12,6 +12,7 @@ export * from './generateMessageInput';
 export * from './getWeatherParams';
 export * from './healthStatus';
 export * from './keyword';
+export * from './messageTone';
 export * from './recipient';
 export * from './recipientInput';
 export * from './settings';

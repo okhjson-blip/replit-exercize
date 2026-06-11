@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "3su0SBVecwdQjDSZ3mAlt"
+uri = "file://artifacts/telegram-bot-ui/public/icon-512.png"
+type = "image"
+title = "morning-message-app-icon"

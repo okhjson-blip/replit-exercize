@@ -1,15 +1,20 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: 텔레그램 자동발송 설정 API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: settings
+    description: Global dispatch settings
+  - name: recipients
+    description: Recipient management
+  - name: keywords
+    description: Keyword presets
 paths:
   /healthz:
     get:
@@ -24,6 +29,122 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get dispatch settings
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update dispatch settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /recipients:
+    get:
+      operationId: listRecipients
+      tags: [recipients]
+      summary: List all recipients
+      responses:
+        "200":
+          description: List of recipients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recipient"
+    post:
+      operationId: createRecipient
+      tags: [recipients]
+      summary: Add a recipient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientInput"
+      responses:
+        "201":
+          description: Created recipient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipient"
+
+  /recipients/{id}:
+    put:
+      operationId: updateRecipient
+      tags: [recipients]
+      summary: Update a recipient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecipientInput"
+      responses:
+        "200":
+          description: Updated recipient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recipient"
+    delete:
+      operationId: deleteRecipient
+      tags: [recipients]
+      summary: Delete a recipient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /keywords:
+    get:
+      operationId: listKeywords
+      tags: [keywords]
+      summary: List keyword presets
+      responses:
+        "200":
+          description: List of keyword presets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Keyword"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +155,86 @@ components:
       required:
         - status
 
+    Settings:
+      type: object
+      required: [id, keyword, sendHour, sendMinute, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        keyword:
+          type: string
+        sendHour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        sendMinute:
+          type: integer
+          minimum: 0
+          maximum: 59
+        isActive:
+          type: boolean
+        timezone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    SettingsInput:
+      type: object
+      required: [keyword, sendHour, sendMinute, isActive]
+      properties:
+        keyword:
+          type: string
+          minLength: 1
+        sendHour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        sendMinute:
+          type: integer
+          minimum: 0
+          maximum: 59
+        isActive:
+          type: boolean
+        timezone:
+          type: string
+
+    Recipient:
+      type: object
+      required: [id, name, telegramChatId, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        telegramChatId:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    RecipientInput:
+      type: object
+      required: [name, telegramChatId]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        telegramChatId:
+          type: string
+          minLength: 1
+        isActive:
+          type: boolean
+
+    Keyword:
+      type: object
+      required: [id, label, description]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        description:
+          type: string

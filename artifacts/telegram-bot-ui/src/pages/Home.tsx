@@ -15,6 +15,10 @@ import {
   useGenerateMessage,
   useGetTelegramStatus,
   useSendTelegramMessage,
+  useGetLogs,
+  getGetLogsQueryKey,
+  useClearLogs,
+  useTriggerManualRun,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
@@ -42,6 +46,11 @@ import {
   Send,
   Bot,
   ChevronDown,
+  History,
+  PlayCircle,
+  XCircle,
+  CheckCircle2,
+  AlertTriangle,
 } from "lucide-react";
 
 export default function Home() {
@@ -292,6 +301,37 @@ export default function Home() {
       });
       setTimeout(() => setSendSuccess(null), 5000);
     }
+  };
+
+  // Logs
+  const { data: logs = [], refetch: refetchLogs } = useGetLogs(
+    { limit: 20 },
+    { query: { queryKey: getGetLogsQueryKey({ limit: 20 }), refetchInterval: 30000 } }
+  );
+  const clearLogs = useClearLogs();
+  const triggerManualRun = useTriggerManualRun();
+
+  const handleManualRun = () => {
+    triggerManualRun.mutate(undefined, {
+      onSuccess: () => {
+        toast({ title: "수동 발송 시작", description: "날씨→메시지→텔레그램 파이프라인이 실행됩니다." });
+        setTimeout(() => {
+          queryClient.invalidateQueries({ queryKey: getGetLogsQueryKey({ limit: 20 }) });
+        }, 4000);
+      },
+      onError: () => {
+        toast({ title: "실행 실패", description: "수동 발송 시작 중 오류가 발생했습니다.", variant: "destructive" });
+      },
+    });
+  };
+
+  const handleClearLogs = () => {
+    clearLogs.mutate(undefined, {
+      onSuccess: () => {
+        queryClient.setQueryData(getGetLogsQueryKey({ limit: 20 }), []);
+        toast({ title: "로그 삭제 완료" });
+      },
+    });
   };
 
   const isLoading = isSettingsLoading || isKeywordsLoading || isRecipientsLoading;
@@ -811,6 +851,137 @@ export default function Home() {
                 )}
               </div>
             </section>
+            {/* 4. Dispatch Logs */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-primary">
+                  <History className="w-5 h-5" />
+                  <h2 className="text-lg font-medium text-foreground">발송 로그</h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleManualRun}
+                    disabled={triggerManualRun.isPending}
+                    className="flex items-center gap-1.5 text-xs rounded-lg h-8 px-3"
+                  >
+                    {triggerManualRun.isPending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <PlayCircle className="w-3.5 h-3.5 text-green-600" />
+                    )}
+                    지금 실행
+                  </Button>
+                  {logs.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleClearLogs}
+                      disabled={clearLogs.isPending}
+                      className="flex items-center gap-1 text-xs rounded-lg h-8 px-2 text-muted-foreground hover:text-destructive"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      지우기
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => refetchLogs()}
+                    className="h-8 w-8 p-0 rounded-lg"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-muted-foreground" />
+                  </Button>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                자동/수동 발송 내역입니다. 30초마다 자동 갱신됩니다.
+              </p>
+
+              {logs.length === 0 ? (
+                <div className="text-center py-10 bg-card rounded-xl border border-dashed border-border/80 space-y-2">
+                  <History className="w-8 h-8 text-muted-foreground/40 mx-auto" />
+                  <p className="text-sm text-muted-foreground">아직 발송 기록이 없습니다.</p>
+                  <p className="text-xs text-muted-foreground/60">
+                    설정한 시간이 되거나 "지금 실행"을 누르면 여기에 기록됩니다.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {logs.map((log) => {
+                    const isSuccess = log.status === "success";
+                    const isPartial = log.status === "partial";
+                    const dt = new Date(log.createdAt);
+                    const timeStr = dt.toLocaleString("ko-KR", {
+                      month: "numeric", day: "numeric",
+                      hour: "2-digit", minute: "2-digit",
+                    });
+                    return (
+                      <div
+                        key={log.id}
+                        className={`rounded-xl border p-4 space-y-2 transition-all ${
+                          isSuccess
+                            ? "bg-green-50/50 border-green-200/60"
+                            : isPartial
+                            ? "bg-amber-50/50 border-amber-200/60"
+                            : "bg-red-50/50 border-red-200/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {isSuccess ? (
+                              <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+                            ) : isPartial ? (
+                              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                            ) : (
+                              <XCircle className="w-4 h-4 text-red-500 shrink-0" />
+                            )}
+                            <span className={`text-xs font-semibold ${
+                              isSuccess ? "text-green-700" : isPartial ? "text-amber-700" : "text-red-600"
+                            }`}>
+                              {isSuccess ? "성공" : isPartial ? "부분 성공" : "실패"}
+                            </span>
+                            <span className="text-xs text-muted-foreground/60">
+                              {log.triggeredBy === "manual" ? "수동" : "자동"}
+                            </span>
+                          </div>
+                          <span className="text-xs text-muted-foreground">{timeStr}</span>
+                        </div>
+
+                        {log.messagePreview && (
+                          <p className="text-xs text-foreground/80 leading-relaxed pl-6 line-clamp-2 break-words">
+                            "{log.messagePreview}{(log.messagePreview?.length ?? 0) >= 80 ? "..." : ""}"
+                          </p>
+                        )}
+
+                        <div className="pl-6 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          {log.city && <span>📍 {log.city}</span>}
+                          {log.keyword && <span>🔑 {log.keyword}</span>}
+                          {(log.recipientCount ?? 0) > 0 && (
+                            <span>
+                              👤 {log.successCount}/{log.recipientCount}명
+                            </span>
+                          )}
+                          {log.failedStep && (
+                            <span className="text-red-500">
+                              ⚠ {log.failedStep === "weather" ? "날씨 조회" : log.failedStep === "message" ? "메시지 생성" : "발송"} 실패
+                            </span>
+                          )}
+                        </div>
+
+                        {log.errorMessage && (
+                          <p className="text-xs text-red-500/80 pl-6 break-words">
+                            {log.errorMessage}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
           </main>
         )}
 

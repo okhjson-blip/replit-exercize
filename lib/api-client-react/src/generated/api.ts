@@ -20,12 +20,16 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ClearLogsResult,
+  DispatchLog,
   ErrorResponse,
   GenerateMessageInput,
   GeneratedMessage,
+  GetLogsParams,
   GetWeatherParams,
   HealthStatus,
   Keyword,
+  ManualRunResult,
   Recipient,
   RecipientInput,
   SendTelegramMessageInput,
@@ -942,5 +946,229 @@ export const useSendTelegramMessage = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSendTelegramMessageMutationOptions(options));
+    }
+
+export const getGetLogsUrl = (params?: GetLogsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/logs?${stringifiedParams}` : `/api/logs`
+}
+
+/**
+ * @summary Get dispatch run logs
+ */
+export const getLogs = async (params?: GetLogsParams, options?: RequestInit): Promise<DispatchLog[]> => {
+
+  return customFetch<DispatchLog[]>(getGetLogsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLogsQueryKey = (params?: GetLogsParams,) => {
+    return [
+    `/api/logs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetLogsQueryOptions = <TData = Awaited<ReturnType<typeof getLogs>>, TError = ErrorType<unknown>>(params?: GetLogsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLogsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLogs>>> = ({ signal }) => getLogs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLogsQueryResult = NonNullable<Awaited<ReturnType<typeof getLogs>>>
+export type GetLogsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get dispatch run logs
+ */
+
+export function useGetLogs<TData = Awaited<ReturnType<typeof getLogs>>, TError = ErrorType<unknown>>(
+ params?: GetLogsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getClearLogsUrl = () => {
+
+
+
+
+  return `/api/logs`
+}
+
+/**
+ * @summary Clear all dispatch logs
+ */
+export const clearLogs = async ( options?: RequestInit): Promise<ClearLogsResult> => {
+
+  return customFetch<ClearLogsResult>(getClearLogsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getClearLogsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearLogs>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearLogs>>, TError,void, TContext> => {
+
+const mutationKey = ['clearLogs'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearLogs>>, void> = () => {
+
+
+          return  clearLogs(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearLogsMutationResult = NonNullable<Awaited<ReturnType<typeof clearLogs>>>
+
+    export type ClearLogsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Clear all dispatch logs
+ */
+export const useClearLogs = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearLogs>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof clearLogs>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearLogsMutationOptions(options));
+    }
+
+export const getTriggerManualRunUrl = () => {
+
+
+
+
+  return `/api/logs/run`
+}
+
+/**
+ * @summary Manually trigger the dispatch pipeline now
+ */
+export const triggerManualRun = async ( options?: RequestInit): Promise<ManualRunResult> => {
+
+  return customFetch<ManualRunResult>(getTriggerManualRunUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getTriggerManualRunMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerManualRun>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof triggerManualRun>>, TError,void, TContext> => {
+
+const mutationKey = ['triggerManualRun'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof triggerManualRun>>, void> = () => {
+
+
+          return  triggerManualRun(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TriggerManualRunMutationResult = NonNullable<Awaited<ReturnType<typeof triggerManualRun>>>
+
+    export type TriggerManualRunMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Manually trigger the dispatch pipeline now
+ */
+export const useTriggerManualRun = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerManualRun>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof triggerManualRun>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTriggerManualRunMutationOptions(options));
     }
 

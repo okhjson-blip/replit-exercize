@@ -239,3 +239,49 @@ export const SendTelegramMessageResponse = zod.object({
 })
 
 
+/**
+ * @summary Get dispatch run logs
+ */
+export const getLogsQueryLimitDefault = 20;
+export const getLogsQueryLimitMax = 100;
+
+
+
+export const GetLogsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(getLogsQueryLimitMax).default(getLogsQueryLimitDefault)
+})
+
+export const GetLogsResponseItem = zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['success', 'failed', 'partial']),
+  "failedStep": zod.string().nullish(),
+  "keyword": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "tone": zod.string().nullish(),
+  "messagePreview": zod.string().nullish(),
+  "recipientCount": zod.number().nullish(),
+  "successCount": zod.number().nullish(),
+  "errorMessage": zod.string().nullish(),
+  "triggeredBy": zod.string(),
+  "createdAt": zod.string()
+})
+export const GetLogsResponse = zod.array(GetLogsResponseItem)
+
+
+/**
+ * @summary Clear all dispatch logs
+ */
+export const ClearLogsResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Manually trigger the dispatch pipeline now
+ */
+export const TriggerManualRunResponse = zod.object({
+  "ok": zod.boolean(),
+  "message": zod.string()
+})
+
+

@@ -6,12 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './clearLogsResult';
+export * from './dispatchLog';
+export * from './dispatchLogStatus';
 export * from './errorResponse';
 export * from './generatedMessage';
 export * from './generateMessageInput';
+export * from './getLogsParams';
 export * from './getWeatherParams';
 export * from './healthStatus';
 export * from './keyword';
+export * from './manualRunResult';
 export * from './messageTone';
 export * from './recipient';
 export * from './recipientInput';

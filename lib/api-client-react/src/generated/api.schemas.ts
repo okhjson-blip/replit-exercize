@@ -161,10 +161,59 @@ export interface TelegramSendResult {
   recipientName?: string | null;
 }
 
+export type DispatchLogStatus = typeof DispatchLogStatus[keyof typeof DispatchLogStatus];
+
+
+export const DispatchLogStatus = {
+  success: 'success',
+  failed: 'failed',
+  partial: 'partial',
+} as const;
+
+export interface DispatchLog {
+  id: number;
+  status: DispatchLogStatus;
+  /** @nullable */
+  failedStep?: string | null;
+  /** @nullable */
+  keyword?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  tone?: string | null;
+  /** @nullable */
+  messagePreview?: string | null;
+  /** @nullable */
+  recipientCount?: number | null;
+  /** @nullable */
+  successCount?: number | null;
+  /** @nullable */
+  errorMessage?: string | null;
+  triggeredBy: string;
+  createdAt: string;
+}
+
+export interface ManualRunResult {
+  ok: boolean;
+  message: string;
+}
+
+export interface ClearLogsResult {
+  ok: boolean;
+}
+
 export type GetWeatherParams = {
 /**
  * City name (English). Defaults to Seoul.
  */
 city?: string;
+};
+
+export type GetLogsParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };
 

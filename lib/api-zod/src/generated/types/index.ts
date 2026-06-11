@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './errorResponse';
+export * from './getWeatherParams';
 export * from './healthStatus';
 export * from './keyword';
 export * from './recipient';
 export * from './recipientInput';
 export * from './settings';
 export * from './settingsInput';
+export * from './weatherData';

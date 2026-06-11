@@ -25,6 +25,8 @@ export interface Settings {
   isActive: boolean;
   /** @nullable */
   timezone?: string | null;
+  /** @nullable */
+  city?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -44,6 +46,30 @@ export interface SettingsInput {
   sendMinute: number;
   isActive: boolean;
   timezone?: string;
+  city?: string;
+}
+
+export interface WeatherData {
+  city: string;
+  /** e.g. "21°C" */
+  currentTemp: string;
+  /** e.g. "19°C" */
+  feelsLike: string;
+  /** e.g. "비 올 확률 높음" */
+  weather: string;
+  /** e.g. "흐림" */
+  skyState: string;
+  /** e.g. "72%" */
+  humidity: string;
+  /** e.g. "3.2m/s" */
+  windSpeed: string;
+  /** OpenWeatherMap icon code */
+  icon?: string;
+  fetchedAt: string;
+}
+
+export interface ErrorResponse {
+  error: string;
 }
 
 export interface Recipient {
@@ -67,4 +93,11 @@ export interface Keyword {
   label: string;
   description: string;
 }
+
+export type GetWeatherParams = {
+/**
+ * City name (English). Defaults to Seoul.
+ */
+city?: string;
+};
 

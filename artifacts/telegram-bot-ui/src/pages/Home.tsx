@@ -1,36 +1,51 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { 
-  useGetSettings, 
-  getGetSettingsQueryKey, 
-  useUpdateSettings, 
-  useListRecipients, 
-  getListRecipientsQueryKey, 
-  useCreateRecipient, 
-  useUpdateRecipient, 
-  useDeleteRecipient, 
-  useListKeywords, 
-  getListKeywordsQueryKey 
+import { useState, useEffect, useRef } from "react";
+import {
+  useGetSettings,
+  getGetSettingsQueryKey,
+  useUpdateSettings,
+  useListRecipients,
+  getListRecipientsQueryKey,
+  useCreateRecipient,
+  useUpdateRecipient,
+  useDeleteRecipient,
+  useListKeywords,
+  getListKeywordsQueryKey,
+  useGetWeather,
+  getGetWeatherQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Moon, Sun, Clock, Users, Hash, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Clock,
+  Users,
+  Hash,
+  Loader2,
+  MapPin,
+  CloudSun,
+  Wind,
+  Droplets,
+  Thermometer,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 
 export default function Home() {
   const queryClient = useQueryClient();
-  
-  const { data: settings, isLoading: isSettingsLoading } = useGetSettings({ 
-    query: { queryKey: getGetSettingsQueryKey() } 
+
+  const { data: settings, isLoading: isSettingsLoading } = useGetSettings({
+    query: { queryKey: getGetSettingsQueryKey() },
   });
-  const { data: keywords = [], isLoading: isKeywordsLoading } = useListKeywords({ 
-    query: { queryKey: getListKeywordsQueryKey() } 
+  const { data: keywords = [], isLoading: isKeywordsLoading } = useListKeywords({
+    query: { queryKey: getListKeywordsQueryKey() },
   });
-  const { data: recipients = [], isLoading: isRecipientsLoading } = useListRecipients({ 
-    query: { queryKey: getListRecipientsQueryKey() } 
+  const { data: recipients = [], isLoading: isRecipientsLoading } = useListRecipients({
+    query: { queryKey: getListRecipientsQueryKey() },
   });
 
   const updateSettings = useUpdateSettings();
@@ -38,15 +53,12 @@ export default function Home() {
   const updateRecipient = useUpdateRecipient();
   const deleteRecipient = useDeleteRecipient();
 
-  // Local state for the form
   const [isActive, setIsActive] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [sendHour, setSendHour] = useState(8);
   const [sendMinute, setSendMinute] = useState(0);
-
-  // Recipient form state
-  const [newRecipientName, setNewRecipientName] = useState("");
-  const [newRecipientChatId, setNewRecipientChatId] = useState("");
+  const [city, setCity] = useState("Seoul");
+  const [cityInput, setCityInput] = useState("Seoul");
 
   const initialized = useRef(false);
 
@@ -56,52 +68,69 @@ export default function Home() {
       setKeyword(settings.keyword);
       setSendHour(settings.sendHour);
       setSendMinute(settings.sendMinute);
+      const savedCity = settings.city ?? "Seoul";
+      setCity(savedCity);
+      setCityInput(savedCity);
       initialized.current = true;
     }
   }, [settings]);
 
+  const {
+    data: weather,
+    isLoading: isWeatherLoading,
+    error: weatherError,
+    refetch: refetchWeather,
+    isFetching: isWeatherFetching,
+  } = useGetWeather(
+    { city },
+    { query: { queryKey: getGetWeatherQueryKey({ city }), retry: false } }
+  );
+
+  const handleCitySearch = () => {
+    const trimmed = cityInput.trim();
+    if (!trimmed) return;
+    setCity(trimmed);
+    setTimeout(() => {
+      queryClient.invalidateQueries({ queryKey: getGetWeatherQueryKey({ city: trimmed }) });
+    }, 50);
+  };
+
   const handleSave = () => {
     updateSettings.mutate(
-      { 
-        data: { 
-          isActive, 
-          keyword: keyword || "아침 인사", 
-          sendHour, 
+      {
+        data: {
+          isActive,
+          keyword: keyword || "아침 인사",
+          sendHour,
           sendMinute,
-          timezone: settings?.timezone || "Asia/Seoul"
-        } 
+          timezone: settings?.timezone ?? "Asia/Seoul",
+          city,
+        },
       },
       {
         onSuccess: (newSettings) => {
           queryClient.setQueryData(getGetSettingsQueryKey(), newSettings);
-          toast({
-            title: "저장 완료",
-            description: "자동발송 설정이 저장되었습니다.",
-          });
+          toast({ title: "저장 완료", description: "자동발송 설정이 저장되었습니다." });
         },
         onError: () => {
-          toast({
-            title: "오류",
-            description: "설정 저장 중 오류가 발생했습니다.",
-            variant: "destructive"
-          });
-        }
+          toast({ title: "오류", description: "설정 저장 중 오류가 발생했습니다.", variant: "destructive" });
+        },
       }
     );
   };
 
   const handleToggleActive = (checked: boolean) => {
     setIsActive(checked);
-    // Auto save on toggle
     updateSettings.mutate(
-      { 
-        data: { 
-          isActive: checked, 
-          keyword: keyword || "아침 인사", 
-          sendHour, 
+      {
+        data: {
+          isActive: checked,
+          keyword: keyword || "아침 인사",
+          sendHour,
           sendMinute,
-          timezone: settings?.timezone || "Asia/Seoul"
-        } 
+          timezone: settings?.timezone ?? "Asia/Seoul",
+          city,
+        },
       },
       {
         onSuccess: (newSettings) => {
@@ -110,7 +139,7 @@ export default function Home() {
             title: checked ? "자동발송 활성화" : "자동발송 비활성화",
             description: checked ? "매일 정해진 시간에 발송됩니다." : "발송이 일시 중지됩니다.",
           });
-        }
+        },
       }
     );
   };
@@ -118,56 +147,34 @@ export default function Home() {
   const handleAddRecipient = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRecipientName.trim() || !newRecipientChatId.trim()) return;
-
     createRecipient.mutate(
-      { 
-        data: { 
-          name: newRecipientName, 
-          telegramChatId: newRecipientChatId, 
-          isActive: true 
-        } 
-      },
+      { data: { name: newRecipientName, telegramChatId: newRecipientChatId, isActive: true } },
       {
         onSuccess: (newRecipient) => {
-          queryClient.setQueryData(getListRecipientsQueryKey(), (old: any) => {
-            if (Array.isArray(old)) {
-              return [...old, newRecipient];
-            }
+          queryClient.setQueryData(getListRecipientsQueryKey(), (old: unknown) => {
+            if (Array.isArray(old)) return [...old, newRecipient];
             return [newRecipient];
           });
           setNewRecipientName("");
           setNewRecipientChatId("");
-          toast({
-            title: "수신자 추가됨",
-            description: `${newRecipientName}님이 추가되었습니다.`,
-          });
-        }
+          toast({ title: "수신자 추가됨", description: `${newRecipientName}님이 추가되었습니다.` });
+        },
       }
     );
   };
 
   const handleToggleRecipient = (id: number, currentActive: boolean) => {
-    const recipient = recipients.find(r => r.id === id);
+    const recipient = recipients.find((r) => r.id === id);
     if (!recipient) return;
-    
     updateRecipient.mutate(
-      { 
-        id, 
-        data: { 
-          name: recipient.name,
-          telegramChatId: recipient.telegramChatId,
-          isActive: !currentActive 
-        } 
-      },
+      { id, data: { name: recipient.name, telegramChatId: recipient.telegramChatId, isActive: !currentActive } },
       {
         onSuccess: (updated) => {
-          queryClient.setQueryData(getListRecipientsQueryKey(), (old: any) => {
-            if (Array.isArray(old)) {
-              return old.map(r => r.id === id ? updated : r);
-            }
+          queryClient.setQueryData(getListRecipientsQueryKey(), (old: unknown) => {
+            if (Array.isArray(old)) return (old as typeof recipients).map((r) => (r.id === id ? updated : r));
             return old;
           });
-        }
+        },
       }
     );
   };
@@ -177,27 +184,33 @@ export default function Home() {
       { id },
       {
         onSuccess: () => {
-          queryClient.setQueryData(getListRecipientsQueryKey(), (old: any) => {
-            if (Array.isArray(old)) {
-              return old.filter(r => r.id !== id);
-            }
+          queryClient.setQueryData(getListRecipientsQueryKey(), (old: unknown) => {
+            if (Array.isArray(old)) return (old as typeof recipients).filter((r) => r.id !== id);
             return old;
           });
-          toast({
-            title: "삭제 완료",
-            description: "수신자가 삭제되었습니다.",
-          });
-        }
+          toast({ title: "삭제 완료", description: "수신자가 삭제되었습니다." });
+        },
       }
     );
   };
 
+  const [newRecipientName, setNewRecipientName] = useState("");
+  const [newRecipientChatId, setNewRecipientChatId] = useState("");
+
   const isLoading = isSettingsLoading || isKeywordsLoading || isRecipientsLoading;
+
+  // ApiError shape: { status, data: { error, message } }
+  const weatherErrData = weatherError
+    ? (weatherError as { status?: number; data?: { error?: string; message?: string } })?.data
+    : null;
+  const weatherErrorMsg =
+    weatherErrData?.message ?? weatherErrData?.error ?? (weatherError ? "날씨 정보를 불러올 수 없습니다" : null);
+  const isKeyActivating = weatherErrData?.error === "API_KEY_NOT_ACTIVE";
 
   return (
     <div className="min-h-[100dvh] bg-background w-full flex justify-center pb-24">
       <div className="w-full max-w-[430px] bg-background flex flex-col shadow-sm">
-        
+
         {/* Header */}
         <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border/40 px-6 py-5 flex items-center justify-between">
           <div>
@@ -211,8 +224,8 @@ export default function Home() {
             {isLoading ? (
               <Skeleton className="w-11 h-6 rounded-full" />
             ) : (
-              <Switch 
-                checked={isActive} 
+              <Switch
+                checked={isActive}
                 onCheckedChange={handleToggleActive}
                 className="data-[state=checked]:bg-primary"
               />
@@ -222,6 +235,7 @@ export default function Home() {
 
         {isLoading ? (
           <div className="p-6 space-y-8">
+            <Skeleton className="h-32 w-full rounded-2xl" />
             <div className="space-y-3">
               <Skeleton className="h-6 w-24" />
               <Skeleton className="h-10 w-full rounded-xl" />
@@ -238,7 +252,95 @@ export default function Home() {
           </div>
         ) : (
           <main className="flex-1 px-6 py-8 space-y-12">
-            
+
+            {/* 0. Weather Card */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 text-primary">
+                <CloudSun className="w-5 h-5" />
+                <h2 className="text-lg font-medium text-foreground">오늘 날씨</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                메시지 생성에 활용되는 날씨 정보입니다.
+              </p>
+
+              {/* City search */}
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    value={cityInput}
+                    onChange={(e) => setCityInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleCitySearch()}
+                    placeholder="도시명 (영문, 예: Seoul)"
+                    className="pl-9 bg-card border-border/60"
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={handleCitySearch}
+                  disabled={isWeatherFetching}
+                  className="shrink-0"
+                >
+                  {isWeatherFetching ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+
+              {/* Weather display */}
+              {isWeatherLoading ? (
+                <Skeleton className="h-[120px] w-full rounded-2xl" />
+              ) : weatherError ? (
+                <div className="bg-card border border-border/60 rounded-2xl p-5 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {isKeyActivating ? "API 키 활성화 대기 중" : "날씨 정보 오류"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {isKeyActivating
+                        ? "OpenWeatherMap 신규 키는 활성화까지 최대 2시간이 소요됩니다. 잠시 후 다시 시도해주세요."
+                        : weatherErrorMsg}
+                    </p>
+                  </div>
+                </div>
+              ) : weather ? (
+                <div className="bg-card border border-border/60 rounded-2xl p-5 shadow-sm">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <p className="text-3xl font-semibold text-foreground tracking-tight">
+                        {weather.currentTemp}
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">{weather.weather}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-foreground">{weather.city}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{weather.skyState}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 pt-4 border-t border-border/40">
+                    <div className="flex flex-col items-center gap-1">
+                      <Thermometer className="w-4 h-4 text-muted-foreground" />
+                      <p className="text-xs text-muted-foreground">체감</p>
+                      <p className="text-sm font-medium">{weather.feelsLike}</p>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <Droplets className="w-4 h-4 text-muted-foreground" />
+                      <p className="text-xs text-muted-foreground">습도</p>
+                      <p className="text-sm font-medium">{weather.humidity}</p>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <Wind className="w-4 h-4 text-muted-foreground" />
+                      <p className="text-xs text-muted-foreground">바람</p>
+                      <p className="text-sm font-medium">{weather.windSpeed}</p>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+
             {/* 1. Keyword Settings */}
             <section className="space-y-4">
               <div className="flex items-center gap-2 text-primary">
@@ -248,25 +350,24 @@ export default function Home() {
               <p className="text-sm text-muted-foreground">
                 이 키워드를 바탕으로 매일 새로운 메시지가 작성됩니다.
               </p>
-              
+
               <div className="space-y-3">
-                <Input 
+                <Input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   placeholder="예: 명언, 날씨, 오늘의 운세"
                   className="bg-card text-base py-6 rounded-xl border-border/60 focus-visible:ring-primary shadow-sm"
                 />
-                
                 <div className="flex overflow-x-auto pb-2 -mx-2 px-2 gap-2 snap-x hide-scrollbar">
-                  {keywords.map(kw => (
+                  {keywords.map((kw) => (
                     <button
                       key={kw.id}
                       onClick={() => setKeyword(kw.label)}
                       className={`
                         snap-start whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all duration-200
-                        ${keyword === kw.label 
-                          ? 'bg-primary text-primary-foreground shadow-md' 
-                          : 'bg-card text-muted-foreground border border-border hover:bg-secondary/50'
+                        ${keyword === kw.label
+                          ? "bg-primary text-primary-foreground shadow-md"
+                          : "bg-card text-muted-foreground border border-border hover:bg-secondary/50"
                         }
                       `}
                     >
@@ -286,18 +387,18 @@ export default function Home() {
               <p className="text-sm text-muted-foreground">
                 메시지를 받아볼 시간을 설정해주세요.
               </p>
-              
+
               <div className="bg-card border border-border/60 rounded-2xl p-5 shadow-sm space-y-6">
                 <div className="flex items-center justify-center gap-4 text-3xl font-medium tracking-tighter">
                   <div className="flex flex-col items-center gap-1">
-                    <select 
+                    <select
                       value={sendHour}
                       onChange={(e) => setSendHour(Number(e.target.value))}
                       className="bg-transparent appearance-none text-center outline-none cursor-pointer focus:text-primary transition-colors"
                     >
                       {Array.from({ length: 24 }).map((_, i) => (
                         <option key={i} value={i}>
-                          {i.toString().padStart(2, '0')}
+                          {i.toString().padStart(2, "0")}
                         </option>
                       ))}
                     </select>
@@ -305,14 +406,14 @@ export default function Home() {
                   </div>
                   <span className="text-muted-foreground/50 pb-4">:</span>
                   <div className="flex flex-col items-center gap-1">
-                    <select 
+                    <select
                       value={sendMinute}
                       onChange={(e) => setSendMinute(Number(e.target.value))}
                       className="bg-transparent appearance-none text-center outline-none cursor-pointer focus:text-primary transition-colors"
                     >
                       {Array.from({ length: 60 }).map((_, i) => (
                         <option key={i} value={i}>
-                          {i.toString().padStart(2, '0')}
+                          {i.toString().padStart(2, "0")}
                         </option>
                       ))}
                     </select>
@@ -321,19 +422,19 @@ export default function Home() {
                 </div>
 
                 <div className="flex justify-center gap-2">
-                  {[0, 15, 30, 45].map(min => (
+                  {[0, 15, 30, 45].map((min) => (
                     <button
                       key={min}
                       onClick={() => setSendMinute(min)}
                       className={`
                         px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
-                        ${sendMinute === min 
-                          ? 'bg-secondary text-secondary-foreground' 
-                          : 'text-muted-foreground hover:bg-secondary/30'
+                        ${sendMinute === min
+                          ? "bg-secondary text-secondary-foreground"
+                          : "text-muted-foreground hover:bg-secondary/30"
                         }
                       `}
                     >
-                      {min.toString().padStart(2, '0')}분
+                      {min.toString().padStart(2, "0")}분
                     </button>
                   ))}
                 </div>
@@ -352,25 +453,29 @@ export default function Home() {
 
               <form onSubmit={handleAddRecipient} className="flex gap-2">
                 <div className="flex-1 space-y-2">
-                  <Input 
-                    placeholder="이름 (예: 가족방)" 
+                  <Input
+                    placeholder="이름 (예: 가족방)"
                     value={newRecipientName}
                     onChange={(e) => setNewRecipientName(e.target.value)}
                     className="bg-card"
                   />
-                  <Input 
-                    placeholder="Chat ID" 
+                  <Input
+                    placeholder="Chat ID"
                     value={newRecipientChatId}
                     onChange={(e) => setNewRecipientChatId(e.target.value)}
                     className="bg-card text-sm"
                   />
                 </div>
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={createRecipient.isPending || !newRecipientName || !newRecipientChatId}
                   className="h-auto aspect-square p-0 w-[84px] rounded-xl flex flex-col items-center justify-center gap-1"
                 >
-                  {createRecipient.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                  {createRecipient.isPending ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Plus className="w-5 h-5" />
+                  )}
                   <span className="text-xs">추가</span>
                 </Button>
               </form>
@@ -381,28 +486,33 @@ export default function Home() {
                     <p className="text-sm text-muted-foreground">등록된 수신자가 없습니다.</p>
                   </div>
                 ) : (
-                  recipients.map(recipient => (
-                    <div 
-                      key={recipient.id} 
+                  recipients.map((recipient) => (
+                    <div
+                      key={recipient.id}
                       className={`
                         flex items-center justify-between p-4 rounded-xl transition-all
-                        ${recipient.isActive ? 'bg-card border border-border/60 shadow-sm' : 'bg-card/50 border border-transparent opacity-60'}
+                        ${recipient.isActive
+                          ? "bg-card border border-border/60 shadow-sm"
+                          : "bg-card/50 border border-transparent opacity-60"
+                        }
                       `}
                     >
                       <div className="flex-1 min-w-0 pr-4">
                         <p className="font-medium text-foreground truncate">{recipient.name}</p>
                         <p className="text-xs text-muted-foreground font-mono mt-0.5 truncate">
-                          {recipient.telegramChatId.substring(0, 3)}...{recipient.telegramChatId.substring(recipient.telegramChatId.length - 4)}
+                          {recipient.telegramChatId.length > 7
+                            ? `${recipient.telegramChatId.substring(0, 3)}...${recipient.telegramChatId.substring(recipient.telegramChatId.length - 4)}`
+                            : recipient.telegramChatId}
                         </p>
                       </div>
-                      
+
                       <div className="flex items-center gap-3">
-                        <Switch 
+                        <Switch
                           checked={recipient.isActive}
                           onCheckedChange={() => handleToggleRecipient(recipient.id, recipient.isActive)}
                           disabled={updateRecipient.isPending}
                         />
-                        <button 
+                        <button
                           onClick={() => handleDeleteRecipient(recipient.id)}
                           disabled={deleteRecipient.isPending}
                           className="p-2 text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
@@ -421,8 +531,8 @@ export default function Home() {
         {/* Sticky Bottom Save Button */}
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none flex justify-center z-20">
           <div className="w-full max-w-[430px] pointer-events-auto px-2">
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="w-full rounded-2xl py-6 text-base font-medium shadow-lg hover:shadow-xl transition-all"
               onClick={handleSave}
               disabled={updateSettings.isPending || isLoading}
@@ -438,17 +548,11 @@ export default function Home() {
             </Button>
           </div>
         </div>
-        
       </div>
 
       <style>{`
-        .hide-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-        .hide-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </div>
   );

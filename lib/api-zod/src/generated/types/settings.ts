@@ -22,6 +22,8 @@ export interface Settings {
   isActive: boolean;
   /** @nullable */
   timezone?: string | null;
+  /** @nullable */
+  city?: string | null;
   createdAt: string;
   updatedAt: string;
 }

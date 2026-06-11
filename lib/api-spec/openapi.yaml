@@ -15,6 +15,8 @@ tags:
     description: Recipient management
   - name: keywords
     description: Keyword presets
+  - name: weather
+    description: Weather data
 paths:
   /healthz:
     get:
@@ -145,6 +147,39 @@ paths:
                 items:
                   $ref: "#/components/schemas/Keyword"
 
+  /weather:
+    get:
+      operationId: getWeather
+      tags: [weather]
+      summary: Get current weather for a city
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Seoul
+          description: City name (English). Defaults to Seoul.
+      responses:
+        "200":
+          description: Current weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherData"
+        "400":
+          description: Invalid city
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Weather API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -175,6 +210,8 @@ components:
           type: boolean
         timezone:
           type: ["string", "null"]
+        city:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -198,6 +235,45 @@ components:
         isActive:
           type: boolean
         timezone:
+          type: string
+        city:
+          type: string
+
+    WeatherData:
+      type: object
+      required: [city, currentTemp, feelsLike, weather, skyState, humidity, windSpeed, fetchedAt]
+      properties:
+        city:
+          type: string
+        currentTemp:
+          type: string
+          description: e.g. "21°C"
+        feelsLike:
+          type: string
+          description: e.g. "19°C"
+        weather:
+          type: string
+          description: e.g. "비 올 확률 높음"
+        skyState:
+          type: string
+          description: e.g. "흐림"
+        humidity:
+          type: string
+          description: e.g. "72%"
+        windSpeed:
+          type: string
+          description: e.g. "3.2m/s"
+        icon:
+          type: string
+          description: OpenWeatherMap icon code
+        fetchedAt:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
           type: string
 
     Recipient:

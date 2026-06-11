@@ -21,4 +21,5 @@ export interface SettingsInput {
   sendMinute: number;
   isActive: boolean;
   timezone?: string;
+  city?: string;
 }

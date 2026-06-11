@@ -35,6 +35,7 @@ export const GetSettingsResponse = zod.object({
   "sendMinute": zod.number().min(getSettingsResponseSendMinuteMin).max(getSettingsResponseSendMinuteMax),
   "isActive": zod.boolean(),
   "timezone": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -57,7 +58,8 @@ export const UpdateSettingsBody = zod.object({
   "sendHour": zod.number().min(updateSettingsBodySendHourMin).max(updateSettingsBodySendHourMax),
   "sendMinute": zod.number().min(updateSettingsBodySendMinuteMin).max(updateSettingsBodySendMinuteMax),
   "isActive": zod.boolean(),
-  "timezone": zod.string().optional()
+  "timezone": zod.string().optional(),
+  "city": zod.string().optional()
 })
 
 export const updateSettingsResponseSendHourMin = 0;
@@ -75,6 +77,7 @@ export const UpdateSettingsResponse = zod.object({
   "sendMinute": zod.number().min(updateSettingsResponseSendMinuteMin).max(updateSettingsResponseSendMinuteMax),
   "isActive": zod.boolean(),
   "timezone": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -150,5 +153,27 @@ export const ListKeywordsResponseItem = zod.object({
   "description": zod.string()
 })
 export const ListKeywordsResponse = zod.array(ListKeywordsResponseItem)
+
+
+/**
+ * @summary Get current weather for a city
+ */
+export const getWeatherQueryCityDefault = `Seoul`;
+
+export const GetWeatherQueryParams = zod.object({
+  "city": zod.coerce.string().default(getWeatherQueryCityDefault).describe('City name (English). Defaults to Seoul.')
+})
+
+export const GetWeatherResponse = zod.object({
+  "city": zod.string(),
+  "currentTemp": zod.string().describe('e.g. \"21°C\"'),
+  "feelsLike": zod.string().describe('e.g. \"19°C\"'),
+  "weather": zod.string().describe('e.g. \"비 올 확률 높음\"'),
+  "skyState": zod.string().describe('e.g. \"흐림\"'),
+  "humidity": zod.string().describe('e.g. \"72%\"'),
+  "windSpeed": zod.string().describe('e.g. \"3.2m\/s\"'),
+  "icon": zod.string().optional().describe('OpenWeatherMap icon code'),
+  "fetchedAt": zod.string()
+})
 
 

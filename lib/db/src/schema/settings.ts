@@ -9,6 +9,7 @@ export const settingsTable = pgTable("settings", {
   sendMinute: integer("send_minute").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   timezone: text("timezone"),
+  city: text("city").default("Seoul"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

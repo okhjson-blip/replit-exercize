@@ -19,6 +19,8 @@ tags:
     description: Weather data
   - name: message
     description: AI message generation
+  - name: telegram
+    description: Telegram bot dispatch
 paths:
   /healthz:
     get:
@@ -219,6 +221,56 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /telegram/status:
+    get:
+      operationId: getTelegramStatus
+      tags: [telegram]
+      summary: Check Telegram bot token configuration
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramStatus"
+
+  /telegram/send:
+    post:
+      operationId: sendTelegramMessage
+      tags: [telegram]
+      summary: Send a message via Telegram bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendTelegramMessageInput"
+      responses:
+        "200":
+          description: Message sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramSendResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Telegram send failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Bot token not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -406,3 +458,42 @@ components:
           type: string
         weatherUsed:
           type: boolean
+
+    TelegramStatus:
+      type: object
+      required: [configured]
+      properties:
+        configured:
+          type: boolean
+        botName:
+          type: ["string", "null"]
+        botUsername:
+          type: ["string", "null"]
+
+    SendTelegramMessageInput:
+      type: object
+      required: [message, chatId]
+      properties:
+        message:
+          type: string
+          minLength: 1
+        chatId:
+          type: string
+          minLength: 1
+        recipientName:
+          type: string
+
+    TelegramSendResult:
+      type: object
+      required: [success, sentAt, chatId]
+      properties:
+        success:
+          type: boolean
+        messageId:
+          type: ["integer", "null"]
+        sentAt:
+          type: string
+        chatId:
+          type: string
+        recipientName:
+          type: ["string", "null"]

@@ -5,6 +5,7 @@ import recipientsRouter from "./recipients";
 import keywordsRouter from "./keywords";
 import weatherRouter from "./weather";
 import messageRouter from "./message";
+import telegramRouter from "./telegram";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(recipientsRouter);
 router.use(keywordsRouter);
 router.use(weatherRouter);
 router.use(messageRouter);
+router.use(telegramRouter);
 
 export default router;

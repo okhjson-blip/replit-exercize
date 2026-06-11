@@ -207,3 +207,35 @@ export const GenerateMessageResponse = zod.object({
 })
 
 
+/**
+ * @summary Check Telegram bot token configuration
+ */
+export const GetTelegramStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "botName": zod.string().nullish(),
+  "botUsername": zod.string().nullish()
+})
+
+
+/**
+ * @summary Send a message via Telegram bot
+ */
+
+
+
+
+export const SendTelegramMessageBody = zod.object({
+  "message": zod.string().min(1),
+  "chatId": zod.string().min(1),
+  "recipientName": zod.string().optional()
+})
+
+export const SendTelegramMessageResponse = zod.object({
+  "success": zod.boolean(),
+  "messageId": zod.number().nullish(),
+  "sentAt": zod.string(),
+  "chatId": zod.string(),
+  "recipientName": zod.string().nullish()
+})
+
+

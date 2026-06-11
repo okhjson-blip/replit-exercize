@@ -28,8 +28,11 @@ import type {
   Keyword,
   Recipient,
   RecipientInput,
+  SendTelegramMessageInput,
   Settings,
   SettingsInput,
+  TelegramSendResult,
+  TelegramStatus,
   WeatherData
 } from './api.schemas';
 
@@ -791,5 +794,153 @@ export const useGenerateMessage = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getGenerateMessageMutationOptions(options));
+    }
+
+export const getGetTelegramStatusUrl = () => {
+
+
+
+
+  return `/api/telegram/status`
+}
+
+/**
+ * @summary Check Telegram bot token configuration
+ */
+export const getTelegramStatus = async ( options?: RequestInit): Promise<TelegramStatus> => {
+
+  return customFetch<TelegramStatus>(getGetTelegramStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTelegramStatusQueryKey = () => {
+    return [
+    `/api/telegram/status`
+    ] as const;
+    }
+
+
+export const getGetTelegramStatusQueryOptions = <TData = Awaited<ReturnType<typeof getTelegramStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTelegramStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTelegramStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTelegramStatus>>> = ({ signal }) => getTelegramStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTelegramStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTelegramStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getTelegramStatus>>>
+export type GetTelegramStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Check Telegram bot token configuration
+ */
+
+export function useGetTelegramStatus<TData = Awaited<ReturnType<typeof getTelegramStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTelegramStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTelegramStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendTelegramMessageUrl = () => {
+
+
+
+
+  return `/api/telegram/send`
+}
+
+/**
+ * @summary Send a message via Telegram bot
+ */
+export const sendTelegramMessage = async (sendTelegramMessageInput: SendTelegramMessageInput, options?: RequestInit): Promise<TelegramSendResult> => {
+
+  return customFetch<TelegramSendResult>(getSendTelegramMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sendTelegramMessageInput,)
+  }
+);}
+
+
+
+
+export const getSendTelegramMessageMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTelegramMessage>>, TError,{data: BodyType<SendTelegramMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendTelegramMessage>>, TError,{data: BodyType<SendTelegramMessageInput>}, TContext> => {
+
+const mutationKey = ['sendTelegramMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendTelegramMessage>>, {data: BodyType<SendTelegramMessageInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendTelegramMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendTelegramMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendTelegramMessage>>>
+    export type SendTelegramMessageMutationBody = BodyType<SendTelegramMessageInput>
+    export type SendTelegramMessageMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Send a message via Telegram bot
+ */
+export const useSendTelegramMessage = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTelegramMessage>>, TError,{data: BodyType<SendTelegramMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendTelegramMessage>>,
+        TError,
+        {data: BodyType<SendTelegramMessageInput>},
+        TContext
+      > => {
+      return useMutation(getSendTelegramMessageMutationOptions(options));
     }
 

@@ -135,6 +135,32 @@ export interface GeneratedMessage {
   weatherUsed: boolean;
 }
 
+export interface TelegramStatus {
+  configured: boolean;
+  /** @nullable */
+  botName?: string | null;
+  /** @nullable */
+  botUsername?: string | null;
+}
+
+export interface SendTelegramMessageInput {
+  /** @minLength 1 */
+  message: string;
+  /** @minLength 1 */
+  chatId: string;
+  recipientName?: string;
+}
+
+export interface TelegramSendResult {
+  success: boolean;
+  /** @nullable */
+  messageId?: number | null;
+  sentAt: string;
+  chatId: string;
+  /** @nullable */
+  recipientName?: string | null;
+}
+
 export type GetWeatherParams = {
 /**
  * City name (English). Defaults to Seoul.

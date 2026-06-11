@@ -13,6 +13,8 @@ import {
   useGetWeather,
   getGetWeatherQueryKey,
   useGenerateMessage,
+  useGetTelegramStatus,
+  useSendTelegramMessage,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
@@ -37,6 +39,9 @@ import {
   Sparkles,
   Copy,
   Check,
+  Send,
+  Bot,
+  ChevronDown,
 } from "lucide-react";
 
 export default function Home() {
@@ -244,6 +249,51 @@ export default function Home() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // Telegram dispatch
+  const { data: telegramStatus } = useGetTelegramStatus();
+  const sendTelegram = useSendTelegramMessage();
+  const [sendTarget, setSendTarget] = useState<string>("all"); // "all" or recipient id
+  const [sendSuccess, setSendSuccess] = useState<{ name: string; count: number } | null>(null);
+  const [showSendPicker, setShowSendPicker] = useState(false);
+
+  const activeRecipients = recipients.filter((r) => r.isActive);
+
+  const handleSendTelegram = async (recipientId?: number) => {
+    if (!generatedMessage) return;
+    setShowSendPicker(false);
+
+    const targets =
+      recipientId != null
+        ? recipients.filter((r) => r.id === recipientId)
+        : activeRecipients;
+
+    if (targets.length === 0) {
+      toast({ title: "수신자 없음", description: "활성화된 수신자가 없습니다. 수신자를 먼저 추가하세요.", variant: "destructive" });
+      return;
+    }
+
+    let successCount = 0;
+    for (const r of targets) {
+      try {
+        await sendTelegram.mutateAsync({
+          data: { message: generatedMessage, chatId: r.telegramChatId, recipientName: r.name },
+        });
+        successCount++;
+      } catch {
+        toast({ title: `${r.name} 발송 실패`, description: "텔레그램 발송 중 오류가 발생했습니다.", variant: "destructive" });
+      }
+    }
+
+    if (successCount > 0) {
+      setSendSuccess({ name: targets[0].name, count: successCount });
+      toast({
+        title: "발송 완료! ✈️",
+        description: `${successCount}명에게 텔레그램 메시지를 전송했습니다.`,
+      });
+      setTimeout(() => setSendSuccess(null), 5000);
+    }
+  };
+
   const isLoading = isSettingsLoading || isKeywordsLoading || isRecipientsLoading;
 
   // ApiError shape: { status, data: { error, message } }
@@ -446,7 +496,7 @@ export default function Home() {
                     <p className="text-base text-foreground leading-relaxed break-words">
                       {generatedMessage}
                     </p>
-                    <div className="flex gap-2 pt-1">
+                    <div className="flex gap-2 pt-1 flex-wrap">
                       <Button
                         variant="outline"
                         size="sm"
@@ -470,6 +520,71 @@ export default function Home() {
                         )}
                         다시 생성
                       </Button>
+                    </div>
+
+                    {/* Telegram send */}
+                    {sendSuccess && (
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-medium">
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        {sendSuccess.count}명에게 전송 완료!
+                      </div>
+                    )}
+
+                    <div className="pt-1 space-y-2">
+                      {telegramStatus?.configured ? (
+                        <div className="relative">
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => handleSendTelegram()}
+                              disabled={sendTelegram.isPending || activeRecipients.length === 0}
+                              className="flex-1 flex items-center gap-1.5 text-xs bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                            >
+                              {sendTelegram.isPending ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Send className="w-3.5 h-3.5" />
+                              )}
+                              {sendTelegram.isPending
+                                ? "발송 중..."
+                                : activeRecipients.length === 0
+                                ? "수신자 없음"
+                                : `전체 발송 (${activeRecipients.length}명)`}
+                            </Button>
+                            {activeRecipients.length > 1 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setShowSendPicker((v) => !v)}
+                                className="px-2.5 rounded-xl border-border/60"
+                              >
+                                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showSendPicker ? "rotate-180" : ""}`} />
+                              </Button>
+                            )}
+                          </div>
+
+                          {showSendPicker && (
+                            <div className="absolute left-0 right-0 mt-1.5 bg-card border border-border/60 rounded-xl shadow-lg overflow-hidden z-10">
+                              {activeRecipients.map((r) => (
+                                <button
+                                  key={r.id}
+                                  onClick={() => handleSendTelegram(r.id)}
+                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-secondary/50 flex items-center gap-2 border-b border-border/30 last:border-0"
+                                >
+                                  <Send className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                                  <span className="font-medium">{r.name}</span>
+                                  <span className="text-xs text-muted-foreground ml-auto">{r.telegramChatId}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs">
+                          <Bot className="w-3.5 h-3.5 shrink-0" />
+                          봇 토큰 미설정 — 텔레그램 발송을 사용하려면 <span className="font-semibold">TELEGRAM_BOT_TOKEN</span> 환경변수를 추가하세요
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (

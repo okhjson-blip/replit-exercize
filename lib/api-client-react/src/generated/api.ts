@@ -21,6 +21,8 @@ import type {
 
 import type {
   ErrorResponse,
+  GenerateMessageInput,
+  GeneratedMessage,
   GetWeatherParams,
   HealthStatus,
   Keyword,
@@ -719,4 +721,75 @@ export function useGetWeather<TData = Awaited<ReturnType<typeof getWeather>>, TE
 
 
 
+
+export const getGenerateMessageUrl = () => {
+
+
+
+
+  return `/api/message/generate`
+}
+
+/**
+ * @summary Generate an AI message from keyword and weather
+ */
+export const generateMessage = async (generateMessageInput: GenerateMessageInput, options?: RequestInit): Promise<GeneratedMessage> => {
+
+  return customFetch<GeneratedMessage>(getGenerateMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      generateMessageInput,)
+  }
+);}
+
+
+
+
+export const getGenerateMessageMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateMessage>>, TError,{data: BodyType<GenerateMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateMessage>>, TError,{data: BodyType<GenerateMessageInput>}, TContext> => {
+
+const mutationKey = ['generateMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateMessage>>, {data: BodyType<GenerateMessageInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateMessageMutationResult = NonNullable<Awaited<ReturnType<typeof generateMessage>>>
+    export type GenerateMessageMutationBody = BodyType<GenerateMessageInput>
+    export type GenerateMessageMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Generate an AI message from keyword and weather
+ */
+export const useGenerateMessage = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateMessage>>, TError,{data: BodyType<GenerateMessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateMessage>>,
+        TError,
+        {data: BodyType<GenerateMessageInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateMessageMutationOptions(options));
+    }
 

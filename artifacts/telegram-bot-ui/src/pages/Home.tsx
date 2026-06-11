@@ -12,6 +12,7 @@ import {
   getListKeywordsQueryKey,
   useGetWeather,
   getGetWeatherQueryKey,
+  useGenerateMessage,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/switch";
@@ -33,6 +34,9 @@ import {
   Thermometer,
   RefreshCw,
   AlertCircle,
+  Sparkles,
+  Copy,
+  Check,
 } from "lucide-react";
 
 export default function Home() {
@@ -197,6 +201,38 @@ export default function Home() {
   const [newRecipientName, setNewRecipientName] = useState("");
   const [newRecipientChatId, setNewRecipientChatId] = useState("");
 
+  // AI message generation
+  const generateMessage = useGenerateMessage();
+  const [generatedMessage, setGeneratedMessage] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleGenerateMessage = () => {
+    generateMessage.mutate(
+      {
+        data: {
+          keyword,
+          weather: weather ?? undefined,
+          recipientName: recipients.find((r) => r.isActive)?.name,
+        },
+      },
+      {
+        onSuccess: (result) => {
+          setGeneratedMessage(result.message);
+        },
+        onError: () => {
+          toast({ title: "메시지 생성 실패", description: "AI 메시지 생성 중 오류가 발생했습니다.", variant: "destructive" });
+        },
+      }
+    );
+  };
+
+  const handleCopyMessage = async () => {
+    if (!generatedMessage) return;
+    await navigator.clipboard.writeText(generatedMessage);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const isLoading = isSettingsLoading || isKeywordsLoading || isRecipientsLoading;
 
   // ApiError shape: { status, data: { error, message } }
@@ -339,6 +375,80 @@ export default function Home() {
                   </div>
                 </div>
               ) : null}
+            </section>
+
+            {/* 0-1. AI Message Preview */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 text-primary">
+                <Sparkles className="w-5 h-5" />
+                <h2 className="text-lg font-medium text-foreground">오늘의 메시지 미리보기</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                현재 키워드와 날씨로 AI가 메시지를 생성합니다.
+              </p>
+
+              <div className="bg-card border border-border/60 rounded-2xl p-5 shadow-sm space-y-4">
+                {generatedMessage ? (
+                  <div className="space-y-3">
+                    <p className="text-base text-foreground leading-relaxed break-words">
+                      {generatedMessage}
+                    </p>
+                    <div className="flex gap-2 pt-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCopyMessage}
+                        className="flex items-center gap-1.5 text-xs"
+                      >
+                        {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copied ? "복사됨" : "복사하기"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleGenerateMessage}
+                        disabled={generateMessage.isPending}
+                        className="flex items-center gap-1.5 text-xs"
+                      >
+                        {generateMessage.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        )}
+                        다시 생성
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-4 gap-3">
+                    {generateMessage.isPending ? (
+                      <>
+                        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                        <p className="text-sm text-muted-foreground">AI가 메시지를 작성 중입니다...</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm text-muted-foreground text-center">
+                          키워드 <span className="font-medium text-primary">"{keyword || "응원"}"</span>으로<br />오늘의 메시지를 생성해보세요
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <Button
+                onClick={handleGenerateMessage}
+                disabled={generateMessage.isPending || !keyword}
+                className="w-full rounded-xl py-5 font-medium gap-2"
+                variant={generatedMessage ? "outline" : "default"}
+              >
+                {generateMessage.isPending ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> 생성 중...</>
+                ) : (
+                  <><Sparkles className="w-4 h-4" /> AI 메시지 생성하기</>
+                )}
+              </Button>
             </section>
 
             {/* 1. Keyword Settings */}

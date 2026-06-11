@@ -177,3 +177,31 @@ export const GetWeatherResponse = zod.object({
 })
 
 
+/**
+ * @summary Generate an AI message from keyword and weather
+ */
+
+
+
+export const GenerateMessageBody = zod.object({
+  "keyword": zod.string().min(1),
+  "weather": zod.object({
+  "city": zod.string(),
+  "currentTemp": zod.string(),
+  "feelsLike": zod.string(),
+  "weather": zod.string(),
+  "skyState": zod.string(),
+  "humidity": zod.string(),
+  "windSpeed": zod.string()
+}).optional(),
+  "recipientName": zod.string().optional()
+})
+
+export const GenerateMessageResponse = zod.object({
+  "message": zod.string(),
+  "keyword": zod.string(),
+  "generatedAt": zod.string(),
+  "weatherUsed": zod.boolean()
+})
+
+

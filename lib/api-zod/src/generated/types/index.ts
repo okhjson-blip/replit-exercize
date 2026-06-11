@@ -7,6 +7,8 @@
  */
 
 export * from './errorResponse';
+export * from './generatedMessage';
+export * from './generateMessageInput';
 export * from './getWeatherParams';
 export * from './healthStatus';
 export * from './keyword';
@@ -15,3 +17,4 @@ export * from './recipientInput';
 export * from './settings';
 export * from './settingsInput';
 export * from './weatherData';
+export * from './weatherInput';

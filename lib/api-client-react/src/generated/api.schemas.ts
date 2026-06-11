@@ -94,6 +94,30 @@ export interface Keyword {
   description: string;
 }
 
+export interface WeatherInput {
+  city: string;
+  currentTemp: string;
+  feelsLike: string;
+  weather: string;
+  skyState: string;
+  humidity: string;
+  windSpeed: string;
+}
+
+export interface GenerateMessageInput {
+  /** @minLength 1 */
+  keyword: string;
+  weather?: WeatherInput;
+  recipientName?: string;
+}
+
+export interface GeneratedMessage {
+  message: string;
+  keyword: string;
+  generatedAt: string;
+  weatherUsed: boolean;
+}
+
 export type GetWeatherParams = {
 /**
  * City name (English). Defaults to Seoul.

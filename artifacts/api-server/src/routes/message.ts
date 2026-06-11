@@ -16,83 +16,132 @@ type WeatherInput = {
 
 type Tone = "lover" | "children" | "parents" | "business" | "friend" | "colleague";
 
-const TONE_GUIDE: Record<
-  Tone,
-  { label: string; opener: string; style: string; example: string }
-> = {
+// Each tone has 3 dedicated fallback lines (used only when AI returns fewer than 3)
+const TONE_FALLBACKS: Record<Tone, [string, string, string]> = {
+  lover: [
+    "자기야, 오늘은 맑은 하늘을 보는 여유를 가져봐요~~",
+    "이런 날씨에 당신 손 잡고 산책하고 싶어요~~",
+    "오늘 하루도 사랑하고 있어요~~",
+  ],
+  children: [
+    "오늘은 정말 맑고 예쁜 날이야!",
+    "우리 애기도 이 맑은 하늘 느껴보길 바래~~",
+    "엄마(아빠)는 언제나 네 편이야, 오늘도 힘내렴!",
+  ],
+  parents: [
+    "오늘은 맑고 따뜻한 날이네요.",
+    "그래도 일교차가 있으니 건강 조심하세요~~",
+    "항상 부모님 생각하고 있어요, 오늘도 편안한 하루 되세요!",
+  ],
+  business: [
+    "화창한 아침입니다.",
+    "오늘도 매사 잘 풀리시길 바랍니다~~",
+    "활기차고 성과 가득한 하루 되세요!",
+  ],
+  friend: [
+    "맑은 아침이야!",
+    "오늘도 이 날씨처럼 화창한 하루 보내~~",
+    "넌 늘 잘 해낼 거야, 파이팅!",
+  ],
+  colleague: [
+    "좋은 아침입니다!",
+    "날씨처럼 화창하고 기분 좋은 하루 되세요~~",
+    "오늘도 함께 멋진 하루 만들어봐요!",
+  ],
+};
+
+const GENERIC_FALLBACKS: [string, string, string] = [
+  "오늘 날씨가 참 좋네요.",
+  "이런 날씨처럼 기분 좋은 하루 보내세요~~",
+  "오늘도 좋은 하루 되세요!",
+];
+
+const TONE_STYLE: Record<Tone, { label: string; voice: string; example: string }> = {
   lover: {
     label: "연인",
-    opener: `"자기야," 또는 "오늘도," 처럼 다정하게 시작`,
-    style: `- "자기야" 또는 수신자 이름으로 자연스럽게 시작하세요.
-- 달달하고 애정 넘치는 반말 또는 나긋한 존댓말 사용 (예: "~해요~~", "~봐요~~", "~야~~").
-- 날씨와 함께 상대방을 걱정하거나 함께하고 싶은 마음을 담아요.
-- 문장 끝에 "~~" 을 자연스럽게 붙여 따뜻하고 나른한 감성을 살려요.
-- 이모지는 없거나 하나만 쓰세요.`,
+    voice: `달달하고 애정 넘치는 반말/나긋한 존댓말. "자기야,"로 시작. 문장 끝에 ~~ 사용.`,
     example: `자기야, 오늘은 맑은 하늘을 보는 여유를 가져봐요~~
 그 맑은 하늘처럼 당신 마음도 가볍고 환한 하루이길 바라요.
 오늘 하루도 당신 생각 하면서 보낼게요~~`,
   },
   children: {
     label: "자녀",
-    opener: `도시명 또는 날씨 상황으로 시작, "애기야" / "우리 아이" 표현 활용`,
-    style: `- 날씨 정보를 자연스럽게 첫 문장에 녹이세요.
-- 부모가 자녀에게 보내는 포근하고 사랑스러운 반말 톤.
-- "애기", "우리 아이", 또는 수신자 이름을 자연스럽게 넣어요.
-- 아이도 이 날씨를 느껴보길 바라는 마음, 응원과 격려를 담아요.
-- "~~" 로 마무리해 부드럽고 따뜻하게.`,
+    voice: `포근한 부모의 반말. "[도시]는 오늘 ~한 날이야,"로 시작. "애기"/"아이" 표현. ~~ 사용.`,
     example: `서울은 오늘 맑은 하늘을 볼 수 있는 날이야.
-애기도 이 맑은 하늘을 느껴보길 바래~~
+우리 애기도 이 맑은 하늘을 느껴보길 바래~~
 엄마(아빠)는 언제나 네 편이야, 오늘도 힘내렴!`,
   },
   parents: {
     label: "부모님",
-    opener: `"오늘은 ~한 날이네요" 처럼 날씨를 자연스럽게 언급하며 시작`,
-    style: `- 자녀가 부모님께 보내는 정중하고 따뜻한 존댓말.
-- 날씨 변화에 맞춰 건강을 걱정하는 표현 포함.
-- "그래도 건강 조심하세요~~" 처럼 걱정과 사랑이 담긴 문장.
-- 따뜻하고 효심 있는 마무리.
-- "~~" 로 마무리해 부드러운 감성 유지.`,
+    voice: `공경하는 존댓말. "오늘은 ~한 날이네요,"로 시작. 건강 걱정 포함. ~~ 사용.`,
     example: `오늘은 아주 맑은 날이네요.
 그래도 일교차가 있으니 건강 조심하세요~~
 항상 부모님 생각하고 있어요, 오늘도 편안한 하루 되세요!`,
   },
   business: {
     label: "비즈니스",
-    opener: `날씨를 언급한 짧은 첫 문장, 이어서 업무 관련 덕담`,
-    style: `- 간결하고 세련된 존댓말, 너무 딱딱하지 않게.
-- 날씨를 첫 문장에서 언급하고, 오늘 업무/성과에 대한 긍정적인 바람 전달.
-- "오늘도 매사 잘 풀리시길 바랍니다~~" 처럼 깔끔하고 따뜻한 마무리.
-- 동기부여, 생산성, 좋은 성과를 바라는 표현.
-- 이모지 없거나 최소화.`,
+    voice: `간결한 존댓말. 날씨 첫 문장 짧게. 업무 덕담. ~~ 사용.`,
     example: `화창한 날입니다.
 오늘도 매사 잘 풀리시길 바랍니다~~
 활기차고 성과 가득한 하루 되세요!`,
   },
   friend: {
     label: "친구",
-    opener: `"맑은 아침이야," 처럼 짧고 툭 던지는 친근한 시작`,
-    style: `- 편하고 직접적인 반말.
-- 날씨를 첫 문장에 짧게 언급하고, 바로 친구를 응원하는 말로 이어가요.
-- "오늘도 화창한 하루 보내~~" 처럼 가볍고 따뜻하게 마무리.
-- 재치 있거나 장난기 살짝 포함해도 좋아요.
-- "~~" 로 마무리.`,
+    voice: `편한 반말. "맑은 아침이야!" 처럼 짧게 시작. 재치 있고 따뜻하게. ~~ 사용.`,
     example: `맑은 아침이야!
 오늘도 이 날씨처럼 화창한 하루 보내~~
-넌 늘 잘 해낼 거라 믿어, 파이팅!`,
+넌 늘 잘 해낼 거야, 파이팅!`,
   },
   colleague: {
     label: "동료",
-    opener: `"좋은 아침입니다." 처럼 인사로 시작`,
-    style: `- "좋은 아침입니다." 로 시작해 날씨를 비유로 활용.
-- 날씨처럼 화창한 하루가 되길 바라는 따뜻한 덕담.
-- 프로페셔널하면서도 유쾌하고 따뜻한 존댓말.
-- "날씨처럼 화창한 하루 보내세요~~" 처럼 자연스러운 비유.
-- 서로 응원하는 팀워크 느낌 마무리.`,
-    example: `좋은 아침입니다.
-날씨처럼 화창하고 기분 좋은 하루 보내세요~~
+    voice: `유쾌한 존댓말. "좋은 아침입니다!"로 시작. 날씨 비유 활용. ~~ 사용.`,
+    example: `좋은 아침입니다!
+날씨처럼 화창하고 기분 좋은 하루 되세요~~
 오늘도 함께 멋진 하루 만들어봐요!`,
   },
 };
+
+function ensureThreeLines(raw: string, tone?: Tone): string {
+  // 1. Try splitting by explicit newlines first
+  let lines = raw
+    .split("\n")
+    .map((l) => l.replace(/^[\d]+[.)]\s*/, "").trim()) // strip leading "1." "2." etc
+    .filter((l) => l.length > 0);
+
+  if (lines.length >= 3) return lines.slice(0, lines.length).join("\n");
+
+  // 2. Try splitting by sentence-ending punctuation
+  const joined = lines.join(" ");
+  const sentenceRegex = /[^!?。.~]+(?:~~|!!|[!?。.])+/g;
+  const matches = joined.match(sentenceRegex) ?? [];
+  const sentences = matches.map((s) => s.trim()).filter((s) => s.length > 0);
+
+  if (sentences.length >= 3) return sentences.join("\n");
+
+  // 3. Fill with tone-specific fallbacks (no duplicate lines)
+  const fallbacks = tone ? TONE_FALLBACKS[tone] : GENERIC_FALLBACKS;
+  const result = sentences.length > 0 ? [...sentences] : [...lines];
+
+  // Avoid duplicating lines that already exist
+  const existing = new Set(result.map((l) => l.trim()));
+  let fbIdx = 0;
+
+  while (result.length < 3 && fbIdx < fallbacks.length) {
+    const fb = fallbacks[fbIdx];
+    if (!existing.has(fb.trim())) {
+      result.push(fb);
+      existing.add(fb.trim());
+    }
+    fbIdx++;
+  }
+
+  // Edge case: all fallbacks were already in result
+  while (result.length < 3) {
+    result.push(fallbacks[result.length % fallbacks.length]);
+  }
+
+  return result.join("\n");
+}
 
 function buildPrompt(
   keyword: string,
@@ -100,65 +149,44 @@ function buildPrompt(
   recipientName?: string,
   tone?: Tone
 ): string {
-  const toneGuide = tone ? TONE_GUIDE[tone] : null;
+  const toneInfo = tone ? TONE_STYLE[tone] : null;
   const recipientLine = recipientName ? `수신자 이름: ${recipientName}` : "";
-  const toneLine = toneGuide
-    ? `관계/톤앤매너: ${toneGuide.label}`
-    : "관계/톤앤매너: 일반 (따뜻하고 자연스러운 안부)";
+  const toneLine = toneInfo ? `관계/톤앤매너: ${toneInfo.label}` : "관계/톤앤매너: 일반";
 
   const weatherContext = weather
-    ? `오늘의 날씨 정보:
-- 도시: ${weather.city}
-- 현재 기온: ${weather.currentTemp} (체감 ${weather.feelsLike})
-- 날씨 상태: ${weather.weather}
-- 하늘 상태: ${weather.skyState}
-- 습도: ${weather.humidity}
-- 바람: ${weather.windSpeed}`
+    ? `날씨: ${weather.city}, ${weather.currentTemp}(체감 ${weather.feelsLike}), ${weather.weather}, 습도 ${weather.humidity}, 바람 ${weather.windSpeed}`
     : "날씨 정보 없음";
 
-  const toneSection = toneGuide
-    ? `[톤앤매너 가이드 - ${toneGuide.label}]
-첫 문장 시작 방식: ${toneGuide.opener}
+  const keywordGuide = `키워드 "${keyword}"의 감성:
+- 응원 → 격려, 화이팅  /  유머 → 재치, 웃음  /  감사 → 따뜻한 마음
+- 명상 → 평온  /  도전 → 가능성  /  따뜻함 → 포근함  /  그 외 → 해당 감성`;
 
-작성 규칙:
-${toneGuide.style}
+  if (!toneInfo) {
+    return `[입력] 키워드: ${keyword} | ${toneLine} | ${recipientLine} | ${weatherContext}
 
-참고 예시 (이 스타일을 따르되, 오늘의 날씨와 키워드를 반영해 새롭게 작성):
----
-${toneGuide.example}
----`
-    : `[톤앤매너 가이드 - 일반]
-- 따뜻하고 자연스러운 안부 메시지
-- 누구에게나 무난하게 전달될 수 있는 보편적인 톤
-- 정중하면서도 친근한 존댓말`;
+${keywordGuide}
 
-  return `당신은 매일 아침 따뜻한 안부 메시지를 작성하는 전문 카피라이터입니다.
-아래 정보를 바탕으로 자연스러운 한국어 안부 메시지를 작성하세요.
+[지시] 아래 형식으로 정확히 3줄을 각각 새 줄에 작성하세요:
+(날씨 관련 문장)
+(감성/응원 문장)
+(따뜻한 마무리)
 
-[입력 정보]
-메시지 키워드: ${keyword}
-${toneLine}
-${recipientLine}
-${weatherContext}
+규칙: 줄 번호 없이 메시지 본문만. 각 줄은 반드시 새 줄(엔터)로 구분. "안녕하세요" 금지.
+지금 바로 3줄 작성:`;
+  }
 
-[공통 작성 규칙]
-1. 반드시 최소 3줄(3문장 이상)로 작성하세요. 너무 짧으면 안 됩니다.
-2. 오늘의 날씨를 첫 문장이나 두 번째 문장에 자연스럽게 녹여내세요.
-3. 키워드의 감성을 살리세요:
-   - "응원" → 격려, 화이팅, 힘내요
-   - "유머" → 재치 있고 가볍게, 웃음 포인트
-   - "감사" → 감사함, 소중함, 따뜻한 마음
-   - "명상" → 평온, 마음의 여유
-   - "도전" → 새로운 시작, 가능성
-   - "따뜻함" → 포근함, 일상의 소중함
-   - 그 외 → 해당 감성에 맞게
-4. "안녕하세요", "오늘도 좋은 하루" 같은 너무 뻔한 표현은 피하세요.
-5. 문장마다 줄바꿈(\n)으로 구분하세요.
-6. 메시지 본문만 출력하고, 설명·제목·따옴표는 붙이지 마세요.
+  return `[입력] 키워드: ${keyword} | 톤: ${toneInfo.label} | ${recipientLine} | ${weatherContext}
 
-${toneSection}
+${keywordGuide}
 
-이제 위 가이드를 정확히 따라 최소 3줄짜리 메시지를 작성하세요:`;
+[${toneInfo.label} 톤] 문체: ${toneInfo.voice}
+
+[참고 예시 - 이 형식과 스타일을 따르세요]
+${toneInfo.example}
+
+[지시] 위 예시와 동일한 형식으로, 오늘의 날씨와 키워드를 반영해 새로운 메시지를 정확히 3줄로 작성하세요.
+각 줄은 반드시 새 줄(엔터)로 구분하고, 줄 번호 없이 메시지 본문만 출력하세요.
+지금 바로 3줄 작성:`;
 }
 
 router.post("/message/generate", async (req, res) => {
@@ -183,15 +211,19 @@ router.post("/message/generate", async (req, res) => {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: { maxOutputTokens: 512, temperature: 0.85 },
+      config: { maxOutputTokens: 600, temperature: 0.8 },
     });
 
-    const message = response.text?.trim();
-    if (!message) {
+    const raw = response.text?.trim();
+    if (!raw) {
       req.log.error("Empty response from Gemini");
       res.status(502).json({ error: "AI 메시지 생성에 실패했습니다" });
       return;
     }
+
+    const message = ensureThreeLines(raw, tone as Tone | undefined);
+    const lineCount = message.split("\n").filter((l) => l.trim().length > 0).length;
+    req.log.info({ tone, lineCount }, "Message generated");
 
     res.json({
       message,

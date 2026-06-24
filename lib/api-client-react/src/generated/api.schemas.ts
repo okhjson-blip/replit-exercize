@@ -68,6 +68,18 @@ export interface WeatherData {
   fetchedAt: string;
 }
 
+export interface TelegramChatCandidate {
+  chatId: string;
+  firstName: string;
+  lastName?: string | null;
+  username?: string | null;
+}
+
+export interface TelegramLookupResult {
+  chats: TelegramChatCandidate[];
+  botUsername: string | null;
+}
+
 export interface ErrorResponse {
   error: string;
 }

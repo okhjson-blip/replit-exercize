@@ -15,6 +15,8 @@ import {
   useGenerateMessage,
   useGetTelegramStatus,
   useSendTelegramMessage,
+  useLookupTelegramChats,
+  getLookupTelegramChatsQueryKey,
   useGetLogs,
   getGetLogsQueryKey,
   useClearLogs,
@@ -214,6 +216,20 @@ export default function Home() {
 
   const [newRecipientName, setNewRecipientName] = useState("");
   const [newRecipientChatId, setNewRecipientChatId] = useState("");
+  const [showChatLookup, setShowChatLookup] = useState(false);
+
+  const {
+    data: lookupData,
+    isFetching: isLookupFetching,
+    refetch: refetchLookup,
+    error: lookupError,
+  } = useLookupTelegramChats({
+    query: {
+      queryKey: getLookupTelegramChatsQueryKey(),
+      enabled: showChatLookup,
+      retry: false,
+    },
+  });
 
   // AI message generation
   const generateMessage = useGenerateMessage();
@@ -785,12 +801,27 @@ export default function Home() {
                     onChange={(e) => setNewRecipientName(e.target.value)}
                     className="bg-card"
                   />
-                  <Input
-                    placeholder="Chat ID"
-                    value={newRecipientChatId}
-                    onChange={(e) => setNewRecipientChatId(e.target.value)}
-                    className="bg-card text-sm"
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Chat ID"
+                      value={newRecipientChatId}
+                      onChange={(e) => setNewRecipientChatId(e.target.value)}
+                      className="bg-card text-sm"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 text-xs px-3 h-10"
+                      onClick={() => {
+                        setShowChatLookup((v) => !v);
+                        if (!showChatLookup) refetchLookup();
+                      }}
+                    >
+                      <Bot className="w-3.5 h-3.5 mr-1" />
+                      찾기
+                    </Button>
+                  </div>
                 </div>
                 <Button
                   type="submit"
@@ -805,6 +836,91 @@ export default function Home() {
                   <span className="text-xs">추가</span>
                 </Button>
               </form>
+
+              {/* Chat ID Lookup Panel */}
+              {showChatLookup && (
+                <div className="rounded-xl border border-border/60 bg-card/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                      <Bot className="w-4 h-4 text-primary" />
+                      봇에서 Chat ID 찾기
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => refetchLookup()}
+                      disabled={isLookupFetching}
+                    >
+                      {isLookupFetching ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {isLookupFetching ? (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      봇 메시지 기록 조회 중…
+                    </div>
+                  ) : lookupError ? (
+                    <div className="text-sm text-destructive py-1">조회 실패. 봇 토큰을 확인하세요.</div>
+                  ) : lookupData && lookupData.chats.length > 0 ? (
+                    <div className="space-y-2">
+                      {lookupData.chats.map((c) => (
+                        <button
+                          key={c.chatId}
+                          type="button"
+                          onClick={() => {
+                            setNewRecipientChatId(c.chatId);
+                            if (!newRecipientName) {
+                              setNewRecipientName(c.username ? `@${c.username}` : c.firstName);
+                            }
+                            setShowChatLookup(false);
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-lg border border-border/60 bg-background hover:bg-secondary/40 hover:border-primary/40 transition-all text-left"
+                        >
+                          <div>
+                            <p className="text-sm font-medium text-foreground">
+                              {c.firstName}{c.lastName ? ` ${c.lastName}` : ""}
+                              {c.username && (
+                                <span className="text-xs text-muted-foreground ml-1.5">@{c.username}</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground font-mono mt-0.5">{c.chatId}</p>
+                          </div>
+                          <span className="text-xs text-primary font-medium shrink-0 ml-2">선택 →</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : lookupData && lookupData.chats.length === 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        봇에 메시지를 보낸 기록이 없습니다.
+                      </p>
+                      <div className="rounded-lg bg-secondary/30 p-3 space-y-1">
+                        <p className="text-xs font-medium text-foreground">Chat ID를 찾으려면:</p>
+                        <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                          <li>
+                            텔레그램에서{" "}
+                            <span className="font-mono font-medium text-foreground">
+                              @{lookupData.botUsername ?? "봇"}
+                            </span>
+                            을 검색합니다
+                          </li>
+                          <li>
+                            <span className="font-mono font-medium text-foreground">/start</span> 메시지를 보냅니다
+                          </li>
+                          <li>위 새로고침 버튼을 누릅니다</li>
+                        </ol>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
 
               <div className="space-y-2 mt-6">
                 {recipients.length === 0 ? (

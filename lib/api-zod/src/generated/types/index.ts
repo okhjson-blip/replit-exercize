@@ -23,6 +23,8 @@ export * from './recipientInput';
 export * from './sendTelegramMessageInput';
 export * from './settings';
 export * from './settingsInput';
+export * from './telegramChatCandidate';
+export * from './telegramLookupResult';
 export * from './telegramSendResult';
 export * from './telegramStatus';
 export * from './weatherData';

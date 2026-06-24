@@ -35,6 +35,7 @@ import type {
   SendTelegramMessageInput,
   Settings,
   SettingsInput,
+  TelegramLookupResult,
   TelegramSendResult,
   TelegramStatus,
   WeatherData
@@ -865,6 +866,83 @@ export function useGetTelegramStatus<TData = Awaited<ReturnType<typeof getTelegr
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTelegramStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getLookupTelegramChatsUrl = () => {
+
+
+
+
+  return `/api/telegram/lookup`
+}
+
+/**
+ * @summary Find Telegram Chat IDs from recent bot messages
+ */
+export const lookupTelegramChats = async ( options?: RequestInit): Promise<TelegramLookupResult> => {
+
+  return customFetch<TelegramLookupResult>(getLookupTelegramChatsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupTelegramChatsQueryKey = () => {
+    return [
+    `/api/telegram/lookup`
+    ] as const;
+    }
+
+
+export const getLookupTelegramChatsQueryOptions = <TData = Awaited<ReturnType<typeof lookupTelegramChats>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupTelegramChats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupTelegramChatsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupTelegramChats>>> = ({ signal }) => lookupTelegramChats({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupTelegramChats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LookupTelegramChatsQueryResult = NonNullable<Awaited<ReturnType<typeof lookupTelegramChats>>>
+export type LookupTelegramChatsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Find Telegram Chat IDs from recent bot messages
+ */
+
+export function useLookupTelegramChats<TData = Awaited<ReturnType<typeof lookupTelegramChats>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupTelegramChats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLookupTelegramChatsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

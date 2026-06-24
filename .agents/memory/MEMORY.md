@@ -1,0 +1,1 @@
+- [Telegram Chat ID issue](telegram-chat-id.md) — "Bad Request: chat not found" 발생 시 Chat ID 오입력 또는 봇 미시작이 원인; /telegram/lookup 엔드포인트로 getUpdates 기반 자동 조회 기능 추가됨

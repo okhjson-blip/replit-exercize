@@ -20,6 +20,58 @@ async function callTelegramApi(token: string, method: string, body?: object) {
   return data.result;
 }
 
+router.get("/telegram/lookup", async (req, res) => {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) {
+    res.status(503).json({ error: "텔레그램 봇 토큰이 설정되지 않았습니다" });
+    return;
+  }
+
+  try {
+    const [me, updatesRaw] = await Promise.all([
+      callTelegramApi(token, "getMe") as Promise<{ first_name: string; username: string }>,
+      callTelegramApi(token, "getUpdates?limit=100&allowed_updates=[\"message\"]") as Promise<
+        Array<{
+          message?: {
+            from?: {
+              id: number;
+              first_name: string;
+              last_name?: string;
+              username?: string;
+              is_bot?: boolean;
+            };
+            chat: { id: number };
+          };
+        }>
+      >,
+    ]);
+
+    // Deduplicate by chatId, keep newest occurrence
+    const seen = new Map<string, { chatId: string; firstName: string; lastName: string | null; username: string | null }>();
+    for (const update of updatesRaw) {
+      const from = update.message?.from;
+      const chat = update.message?.chat;
+      if (!from || !chat || from.is_bot) continue;
+      const chatId = String(chat.id);
+      seen.set(chatId, {
+        chatId,
+        firstName: from.first_name,
+        lastName: from.last_name ?? null,
+        username: from.username ?? null,
+      });
+    }
+
+    req.log.info({ count: seen.size }, "Telegram lookup completed");
+    res.json({
+      chats: Array.from(seen.values()),
+      botUsername: (me as { username?: string }).username ?? null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Telegram lookup failed");
+    res.status(502).json({ error: "텔레그램 업데이트 조회 실패" });
+  }
+});
+
 router.get("/telegram/status", async (req, res) => {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) {

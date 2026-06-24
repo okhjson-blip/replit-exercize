@@ -218,6 +218,20 @@ export const GetTelegramStatusResponse = zod.object({
 
 
 /**
+ * @summary Find Telegram Chat IDs from recent bot messages
+ */
+export const LookupTelegramChatsResponse = zod.object({
+  "chats": zod.array(zod.object({
+  "chatId": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string().nullish(),
+  "username": zod.string().nullish()
+})),
+  "botUsername": zod.string().nullable()
+})
+
+
+/**
  * @summary Send a message via Telegram bot
  */
 
